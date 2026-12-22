@@ -27,28 +27,32 @@ def port_owner(port: int) -> str | None:
         return "other"
 
 
-def redirect_output(home: Path) -> None:
-    """pythonw（开机自启、无窗口）下 stdout/stderr 是 None，写日志会崩：改写到数据目录的 server.log。"""
-    if sys.stdout is not None and sys.stderr is not None:
+def redirect_output(home: Path, force: bool = False) -> None:
+    """日志改写到数据目录的 server.log。
+
+    Windows 上 pythonw（开机自启、无窗口）的 stdout/stderr 是 None，写日志会崩，自动改写；
+    macOS 的 launchd 后台服务用 --background（force=True）强制改写，否则日志没人看得到。"""
+    if not force and sys.stdout is not None and sys.stderr is not None:
         return
     home.mkdir(parents=True, exist_ok=True)
     log = home / "server.log"
     if log.exists() and log.stat().st_size > LOG_MAX:
         log.replace(home / "server.log.1")
     f = open(log, "a", encoding="utf-8", buffering=1)  # noqa: SIM115 进程存活期间一直使用
-    sys.stdout = sys.stdout or f
-    sys.stderr = sys.stderr or f
+    sys.stdout = f if force else sys.stdout or f
+    sys.stderr = f if force else sys.stderr or f
 
 
 def main() -> None:
     p = argparse.ArgumentParser(prog="livetrans", description="LiveTrans 本地翻译/校验服务")
     p.add_argument("--port", type=int, default=8765)
-    p.add_argument("--home", help="数据目录（默认 %%APPDATA%%\\LiveTrans）")
+    p.add_argument("--home", help="数据目录（默认 " + str(default_home()).replace("%", "%%") + "）")
+    p.add_argument("--background", action="store_true", help="后台运行：输出写进数据目录的 server.log（开机自启用）")
     p.add_argument("--reset-pairing", action="store_true", help="清除已绑定的扩展 ID（重装扩展后用）")
     args = p.parse_args()
 
     home = Path(args.home) if args.home else default_home()
-    redirect_output(home)
+    redirect_output(home, force=args.background)
     if args.reset_pairing:
         Settings(home).set_internal("extension_id", "")
         print("已清除扩展配对；下一个连接的扩展会被绑定。")

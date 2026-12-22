@@ -1,6 +1,7 @@
-import { api, ensureContent, LANGS } from './api.js';
+import { api, ensureContent, LANGS, CTRL } from './api.js';
 
 const $ = (id) => document.getElementById(id);
+for (const k of document.querySelectorAll('kbd')) if (k.textContent === 'Ctrl') k.textContent = CTRL;
 const langName = (code) => {
   try {
     return new Intl.DisplayNames(['zh-CN'], { type: 'language' }).of(code);

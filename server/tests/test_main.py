@@ -23,3 +23,14 @@ def test_redirect_output_when_windowless(tmp_path, monkeypatch):
     sys.stdout.flush()
     assert "hello log" in (tmp_path / "server.log").read_text("utf-8")
     sys.stdout.close()
+
+
+def test_redirect_output_forced_for_background_service(tmp_path, monkeypatch):
+    import io
+    monkeypatch.setattr(sys, "stdout", io.StringIO())  # launchd 下 stdout 不是 None，但没人看得到
+    monkeypatch.setattr(sys, "stderr", io.StringIO())
+    redirect_output(tmp_path, force=True)
+    print("hello launchd")
+    sys.stdout.flush()
+    assert "hello launchd" in (tmp_path / "server.log").read_text("utf-8")
+    sys.stdout.close()

@@ -869,7 +869,9 @@
     });
   }
 
-  const NOT_RUNNING = '本地服务没有运行：双击 server\\start.bat 启动（运行 autostart-on.bat 可设为开机自动在后台启动）';
+  const NOT_RUNNING = /^mac/i.test(navigator.userAgentData?.platform || navigator.platform || '')
+    ? '本地服务没有运行：在“终端”里运行 server/start.sh 启动（运行 server/autostart-on.sh 可设为登录后自动在后台启动）'
+    : '本地服务没有运行：双击 server\\start.bat 启动（运行 autostart-on.bat 可设为开机自动在后台启动）';
 
   async function translateOn() {
     if (!(await loadConfig())) {

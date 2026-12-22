@@ -1,6 +1,12 @@
-import { api, serverUrl, DEFAULT_SERVER } from './api.js';
+import { api, serverUrl, DEFAULT_SERVER, CTRL, IS_WIN } from './api.js';
 
 const $ = (id) => document.getElementById(id);
+for (const el of document.querySelectorAll('.muted, label.inline')) {
+  for (const n of el.childNodes) {
+    if (n.nodeType === Node.TEXT_NODE) n.textContent = n.textContent.replaceAll('Ctrl+Shift+Space', `${CTRL}+Shift+Space`);
+  }
+}
+if (!IS_WIN) $('desktop_overlay').closest('.row').style.display = 'none'; // 桌面翻译目前只有 Windows 版
 const FIELDS = {
   text: ['target_lang', 'site_mode', 'base_url', 'model', 'chatgpt_model', 'chatgpt_effort', 'glossary'],
   bool: ['auto_translate', 'mark_fixed', 'llm_enabled', 'reverify_on_model_change', 'desktop_overlay'],

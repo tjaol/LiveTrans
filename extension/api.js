@@ -26,8 +26,15 @@ export const LANGS = [
   ['fr', 'Français'], ['de', 'Deutsch'], ['es', 'Español'], ['ru', 'Русский'], ['pt', 'Português'], ['it', 'Italiano'],
 ];
 
-export const NOT_RUNNING =
-  '本地服务没有运行：双击 server\\start.bat 启动（运行 server\\autostart-on.bat 可设为开机自动在后台启动）';
+const PLATFORM = (globalThis.navigator?.userAgentData?.platform || globalThis.navigator?.platform || '').toLowerCase();
+export const IS_MAC = PLATFORM.startsWith('mac');
+export const IS_WIN = PLATFORM.startsWith('win');
+// 快捷键里 Ctrl 的叫法：Mac 上是 Control 键（不是 Command）
+export const CTRL = IS_MAC ? 'Control' : 'Ctrl';
+
+export const NOT_RUNNING = IS_MAC
+  ? '本地服务没有运行：在“终端”里运行 server/start.sh 启动（运行 server/autostart-on.sh 可设为登录后自动在后台启动）'
+  : '本地服务没有运行：双击 server\\start.bat 启动（运行 server\\autostart-on.bat 可设为开机自动在后台启动）';
 
 export async function api(path, body = {}, { timeout = 120000 } = {}) {
   const ctrl = new AbortController();

@@ -1,19 +1,25 @@
-"""设置读写：JSON 文件存于 %APPDATA%\\LiveTrans（或 LIVETRANS_HOME）。"""
+"""设置读写：JSON 文件存于数据目录（见 default_home，可用 LIVETRANS_HOME 指定）。"""
 from __future__ import annotations
 
 import json
 import os
+import sys
 import threading
 from pathlib import Path
 from typing import Any
 
 
 def default_home() -> Path:
+    """Windows：%APPDATA%\\LiveTrans；macOS：~/Library/Application Support/LiveTrans；其他：~/.livetrans。"""
     env = os.environ.get("LIVETRANS_HOME")
     if env:
         return Path(env)
-    base = os.environ.get("APPDATA")
-    return Path(base) / "LiveTrans" if base else Path.home() / ".livetrans"
+    if sys.platform == "win32":
+        base = os.environ.get("APPDATA")
+        return Path(base) / "LiveTrans" if base else Path.home() / ".livetrans"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "LiveTrans"
+    return Path.home() / ".livetrans"
 
 
 DEFAULTS: dict[str, Any] = {

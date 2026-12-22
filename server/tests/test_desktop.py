@@ -1,3 +1,10 @@
+import sys
+
+import pytest
+
+if sys.platform != "win32":  # 桌面遮罩目前只有 Windows 版（依赖 Win32 API、Windows OCR、Pillow）
+    pytest.skip("桌面遮罩只支持 Windows", allow_module_level=True)
+
 from livetrans.desktop.hotkey import should_grab
 from livetrans.desktop.layout import (
     Box, Line, Word, border_color, english_lines, group_blocks, looks_english, split_line, text_color,

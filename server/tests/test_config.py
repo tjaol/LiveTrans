@@ -36,3 +36,21 @@ def test_v3_keeps_custom_cache_size(tmp_path):
 def test_internal_keys_not_user_settable(tmp_path):
     s = Settings(tmp_path)
     assert s.update({"settings_version": 1, "extension_id": "x"}) == ["settings_version", "extension_id"]
+
+
+def test_default_home_per_platform(monkeypatch, tmp_path):
+    import sys
+    from pathlib import Path
+
+    from livetrans.config import default_home
+    monkeypatch.delenv("LIVETRANS_HOME", raising=False)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(sys, "platform", "darwin")
+    assert default_home() == tmp_path / "Library" / "Application Support" / "LiveTrans"
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setenv("APPDATA", str(tmp_path / "Roaming"))
+    assert default_home() == tmp_path / "Roaming" / "LiveTrans"
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert default_home() == tmp_path / ".livetrans"
+    monkeypatch.setenv("LIVETRANS_HOME", str(tmp_path / "x"))
+    assert default_home() == tmp_path / "x"

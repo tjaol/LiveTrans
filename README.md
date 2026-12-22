@@ -15,6 +15,8 @@ Chrome 插件（extension/，薄 JS）                本地 Python 服务（ser
 
 ## 1. 启动本地服务
 
+### Windows
+
 需要 Python 3.11+。已经装过旧版本的，更新后在 server 目录运行一次 `.\.venv\Scripts\python -m pip install -r requirements.txt`（桌面翻译需要 Pillow 和 Windows OCR 组件）。
 
 ```powershell
@@ -30,7 +32,27 @@ cd server
 - **开机自启**（可选）：先运行过一次 `start.bat`，再双击 `server\autostart-on.bat`。它会在"启动"文件夹放一个快捷方式，登录时用 `pythonw` 在后台无窗口启动服务，并且立即在后台启动一次。不需要管理员权限，不改注册表。取消用 `autostart-off.bat`（已在运行的后台服务要到注销，或在任务管理器结束 `pythonw.exe` 才停）。
 - 服务没开时，按快捷键或在弹窗、设置页里都会提示怎么启动
 
+### macOS
+
+需要 Python 3.11+（系统自带的 `python3` 太旧，用 [python.org](https://www.python.org/downloads/macos/) 的安装包或 `brew install python@3.13`）。桌面翻译暂时只有 Windows 版，Mac 上只有网页翻译。
+
+**先把整个 LiveTrans 文件夹放到"桌面""文稿""下载"和 iCloud 云盘以外的地方**（例如 `~/LiveTrans`）：macOS 不允许后台服务读这几个文件夹，放在里面开机自启会起不来。
+
+```sh
+cd ~/LiveTrans/server
+./start.sh
+```
+
+首次运行会建 `.venv` 并安装依赖。看到 `监听 http://127.0.0.1:8765` 即可，`Ctrl+C` 退出。
+
+- 数据目录：`~/Library/Application Support/LiveTrans`（内容同上）
+- 参数同 Windows，例如 `./start.sh --reset-pairing`
+- **开机自启**（可选）：先运行过一次 `./start.sh`（之后 `Ctrl+C` 关掉），再运行 `./autostart-on.sh`。它在 `~/Library/LaunchAgents` 放一个 launchd 配置，登录时在后台启动服务（意外退出会自动重启），并且立即启动一次。不需要管理员权限。日志在数据目录的 `server.log`。取消用 `./autostart-off.sh`，会同时停掉后台服务
+- 换了文件夹位置要重新运行一次 `./start.sh` 和 `./autostart-on.sh`
+
 ## 2. 加载扩展
+
+Windows 和 Mac 用同一个 `extension/` 文件夹。
 
 1. Chrome 打开 `chrome://extensions`，右上角打开"开发者模式"
 2. "加载已解压的扩展程序" → 选择 `extension/` 文件夹
@@ -41,6 +63,7 @@ Edge 同理（`edge://extensions`）。
 使用：
 - 源语言自动检测；目标语言在工具栏弹窗的"翻译为"里选（默认简体中文），切换后当前页立即重翻
 - **默认不翻译**（省 token）：网页打开后什么请求都不发
+- 下面说的 Ctrl 在 Mac 上是 **Control** 键（⌃，不是 Command）
 - **Ctrl+Shift+Space**（或弹窗里"翻译本页"）：当前标签页进入翻译模式，**之后在这个标签页打开的网页也自动翻译**；再按一次切回原文，并退出翻译模式。显示原文期间暂停一切请求，滚动出来的新内容等切回译文再翻。快捷键可在 `chrome://extensions/shortcuts` 修改
 - 想所有网页都自动翻译，可在设置里打开"自动翻译"（配合黑 / 白名单）；页面本身已是目标语言则不会自动翻译
 - **选中文字后单按一下 Ctrl**：选中的是**没翻译的**文字 → 浮层显示译文（开启 LLM 校验时会再校对一遍）；选中的是**已翻译的**文字 → 显示原文（原文模式下显示译文）。不用开启整页翻译，最省 token。点别处或按 Esc 关闭；Ctrl+C 等组合键不会触发
@@ -105,7 +128,7 @@ Base URL 填服务地址（如 `https://api.openai.com/v1`），模型名，API 
 - 这是**非官方用法**：借用 Codex CLI 的公开 OAuth client 和 `chatgpt.com/backend-api/codex` 接口（社区逆向所得），OpenAI 未对第三方开放，接口随时可能变化或失效。
 - 是否符合 OpenAI 使用条款并不明确，账号层面的风险需自行评估。
 - 登录回调固定在 `http://localhost:1455`，与 Codex CLI 相同；Codex CLI 正在登录时会端口冲突。
-- 令牌保存在 `%APPDATA%\LiveTrans\chatgpt_auth.json`，"退出"会删除它。
+- 令牌保存在数据目录的 `chatgpt_auth.json`，"退出"会删除它。
 - 消耗的是订阅额度而不是 API 费用；推理强度建议 `low`。
 
 ## 4. 省 token 的设计
@@ -128,7 +151,7 @@ Base URL 填服务地址（如 `https://api.openai.com/v1`），模型名，API 
 - `Origin` 只接受 `chrome-extension://`，并在首次连接时绑定扩展 ID；其他扩展会被拒绝
 - 设置、登录等接口只允许扩展自己的页面调用，content script 只能调翻译接口
 
-重装扩展（或换了扩展文件夹路径）后扩展 ID 会变，设置页会提示 ID 不一致。此时用 `.\start.bat --reset-pairing` 启动一次即可。
+重装扩展（或换了扩展文件夹路径）后扩展 ID 会变，设置页会提示 ID 不一致。此时用 `.\start.bat --reset-pairing`（Mac：`./start.sh --reset-pairing`）启动一次即可。
 
 ## 6. 开发与测试
 
@@ -136,6 +159,8 @@ Base URL 填服务地址（如 `https://api.openai.com/v1`），模型名，API 
 cd server
 .\.venv\Scripts\python -m pytest -q
 ```
+
+Mac：`cd server && .venv/bin/python -m pytest -q`（桌面翻译的测试只在 Windows 上跑，Mac 上会自动跳过）。
 
 测试覆盖：校验输出解析（`0`、正常行、啰嗦输出、越界编号、空修正、原样抄回、长度异常、标签被改乱）、组批、术语保护、行内标签校验与来源回退、缓存命中 / LRU / 按天用量、换模型重校开关、并发去重、机翻 / LLM 失败降级、访问控制、429 冷却、ChatGPT 令牌刷新与 SSE 解析、OAuth 回调、设置迁移、单实例检测、桌面翻译的分段 / 中文区域过滤 / 粗体判断 / 何时占用快捷键。
 

@@ -1,4 +1,4 @@
-import { api, ensureContent } from './api.js';
+import { api, ensureContent, CTRL } from './api.js';
 
 // content script 只能调这几个接口（设置、登录等只允许扩展自己的页面直接调用）
 const CONTENT_PATHS = new Set(['/api/config', '/api/mt', '/api/verify']);
@@ -20,7 +20,7 @@ chrome.tabs.onRemoved.addListener((tabId) => chrome.storage.session.remove(tabKe
 function setBadge(tabId, active) {
   chrome.action.setBadgeText({ tabId, text: active ? '译' : '' }).catch(() => {});
   if (active) chrome.action.setBadgeBackgroundColor({ tabId, color: '#3b6fe0' }).catch(() => {});
-  chrome.action.setTitle({ tabId, title: active ? 'LiveTrans · 正在翻译（Ctrl+Shift+Space 切换原文）' : 'LiveTrans' }).catch(() => {});
+  chrome.action.setTitle({ tabId, title: active ? `LiveTrans · 正在翻译（${CTRL}+Shift+Space 切换原文）` : 'LiveTrans' }).catch(() => {});
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
