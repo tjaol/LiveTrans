@@ -1,0 +1,8 @@
+[data-llm-fixed] {
+  text-decoration: underline dotted rgba(80, 120, 220, 0.75);
+  text-underline-offset: 3px;
+}
+html.livetrans-nomark [data-llm-fixed],
+html.livetrans-original [data-llm-fixed] {
+  text-decoration: inherit;
+}
