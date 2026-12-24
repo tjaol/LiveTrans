@@ -62,8 +62,8 @@
     <div class="row"><label for="auto_translate">自动翻译</label><label class="inline"><input type="checkbox" id="auto_translate"> 打开外语网页时自动翻译（不建议，耗 token）</label></div>
     <div class="row"><label></label><span class="muted">关闭时（默认）：网页不翻译、不发任何请求。按 Ctrl+Shift+Space 或点"翻译本页"后，当前标签页开始翻译，之后在这个标签页打开的网页也自动翻译；再按一次切回原文并停止。</span></div>
     <div class="row"><label for="site_mode">站点规则</label>
-      <select id="site_mode"><option value="blacklist">黑名单：列表里的站点不自动翻译</option><option value="whitelist">白名单：只自动翻译列表里的站点</option></select></div>
-    <div class="row"><label for="sites">站点列表</label><textarea id="sites" placeholder="每行一个域名，如 github.com（含子域名）"></textarea></div>
+      <select id="site_mode"><option value="blacklist">黑名单：列表里的站点不自动翻译（在该页按快捷键才翻译）</option><option value="whitelist">白名单：只自动翻译列表里的站点</option></select></div>
+    <div class="row"><label for="sites">站点列表</label><textarea id="sites" placeholder="每行一个域名，如 github.com（含子域名），# 后面可写备注"></textarea></div>
     <div class="row"><label for="no_translate">不翻译的词</label><textarea id="no_translate" placeholder="每行一个，如 Hugging Face"></textarea></div>
     <div class="row"><label></label><span class="muted">品牌名、产品名等原样保留（机翻阶段就生效，不会出现"抱脸"这类直译）。要指定译法用下面 LLM 校验里的术语表（原文=译文），术语表在机翻阶段同样生效。</span></div>
     <div class="row"><label for="desktop_overlay">桌面翻译</label><label class="inline"><input type="checkbox" id="desktop_overlay"> 浏览器不在前台时，按住 Ctrl+Shift+Space 把屏幕上的英文直接显示成中文，松开恢复；快速按一下则保持显示，再按一次、Esc 或点鼠标关闭（仅 Windows，只用机翻；按下时会把屏幕上的英文发给 Google 翻译）</label></div>
@@ -122,6 +122,7 @@
   </div>
 </main>
 <div class="savebar hidden" id="savebar"><button class="primary" id="save">保存设置</button> <span id="saveMsg" class="muted"></span></div>
+<script src="sites.js"></script>
 <script type="module" src="options.js"></script>
 </body>
 </html>

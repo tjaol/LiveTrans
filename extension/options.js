@@ -107,8 +107,11 @@ async function save() {
   try {
     const r = await api('/api/settings/set', collect());
     fill(r.settings);
-    $('saveMsg').textContent = r.rejected.length ? `以下项无效未保存：${r.rejected.join(', ')}` : '已保存（已打开的网页刷新后生效）';
-    $('saveMsg').className = r.rejected.length ? 'err' : 'ok';
+    const badSites = (r.settings.sites || []).filter((s) => livetransSites.invalid(s));
+    $('saveMsg').textContent = r.rejected.length ? `以下项无效未保存：${r.rejected.join(', ')}`
+      : badSites.length ? `已保存，但站点列表里这几行不是完整域名，不起作用：${badSites.join('、')}`
+      : '已保存（已打开的网页刷新后生效）';
+    $('saveMsg').className = r.rejected.length || badSites.length ? 'err' : 'ok';
   } catch (e) {
     $('saveMsg').textContent = e.message;
     $('saveMsg').className = 'err';
