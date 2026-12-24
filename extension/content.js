@@ -64,6 +64,7 @@
   let detected = '';
   let running = false;
   let showOriginal = false;
+  let held = false; // 从浏览器缓存恢复页面、核对设置期间暂停发送
   let generation = 0;
   let flushTimer = 0;
   let mutTimer = 0;
@@ -377,7 +378,7 @@
   // ---------- 翻译 ----------
   function flush() {
     flushTimer = 0;
-    if (!running || showOriginal) return; // 显示原文期间不发请求（省 token），切回译文时再处理队列
+    if (!running || showOriginal || held) return; // 显示原文期间不发请求（省 token），切回译文时再处理队列
     const segs = queue;
     queue = [];
     const fresh = [];
@@ -889,8 +890,6 @@
     tabMode(false);
   }
 
-  let ctrlAt = 0;
-  let ctrlAlone = false;
   let lastToggle = 0;
 
   function toggleShortcut() {
@@ -902,15 +901,9 @@
     else translateOff();
   }
 
+  // 只认用户真按的键（isTrusted）：网页脚本能伪造键盘事件，不能让它替用户触发翻译
   addEventListener('keydown', (e) => {
-    if (e.key === 'Control') {
-      if (!e.repeat) {
-        ctrlAt = performance.now();
-        ctrlAlone = true;
-      }
-      return;
-    }
-    ctrlAlone = false; // Ctrl+C 等组合键不算“单按”
+    if (!e.isTrusted) return;
     if (e.key === 'Escape') hideTip();
     if (e.ctrlKey && e.shiftKey && !e.altKey && e.code === 'Space') {
       e.preventDefault();
@@ -919,27 +912,17 @@
     }
   }, true);
 
-  addEventListener('keyup', (e) => {
-    if (e.key === 'Control' && ctrlAlone && performance.now() - ctrlAt < 800) onCtrlTap();
-    ctrlAlone = false;
-  }, true);
+  if (window.__livetransKeys) window.__livetransKeys.onCtrlTap = onCtrlTap; // 单按 Ctrl 的判断在 keys.js
 
   addEventListener('mousedown', (e) => {
-    ctrlAlone = false; // Ctrl+点击链接不算
     if (tipHost?.isConnected && !e.composedPath().includes(tipHost)) hideTip();
   }, true);
   addEventListener('scroll', hideTip, { capture: true, passive: true });
-  addEventListener('blur', () => { ctrlAlone = false; });
 
   // ---------- 启动 ----------
-  function siteAllowed() {
-    const host = location.hostname;
-    const hit = (cfg.sites || []).some((s) => {
-      s = s.trim().toLowerCase();
-      return s && (host === s || host.endsWith('.' + s));
-    });
-    return cfg.site_mode === 'whitelist' ? hit : !hit;
-  }
+  const siteListed = () => livetransSites.includes(cfg.sites, location.hostname);
+  const siteBlocked = () => cfg.site_mode !== 'whitelist' && siteListed();
+  const siteAllowed = () => (cfg.site_mode === 'whitelist' ? siteListed() : !siteListed());
 
   function start() {
     if (running || !document.body) return;
@@ -958,6 +941,24 @@
   }
 
   const status = () => ({ running, showOriginal, connected: !!cfg, detected, target: cfg?.target_lang || '' });
+
+  // 按“后退”回到浏览器缓存里的旧页面：离开期间可能已关掉翻译、或把本站加进了黑名单，核对过才继续
+  addEventListener('pageshow', async (e) => {
+    if (!e.persisted || !e.isTrusted || !running || showOriginal) return;
+    held = true;
+    const inTabMode = await tabMode();
+    const res = await api('/api/config', {});
+    if (res.ok) {
+      const { sites, site_mode, auto_translate } = res.data;
+      Object.assign(cfg, { sites, site_mode, auto_translate });
+    }
+    held = false;
+    if (showOriginal) return;
+    if ((inTabMode && !siteBlocked()) || (cfg.auto_translate && siteAllowed())) {
+      scheduleFlush();
+      reportActive();
+    } else setOriginal(true);
+  });
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     (async () => {
@@ -982,10 +983,13 @@
   });
 
   (async () => {
+    // 浏览器预加载的页面：等用户真的打开再决定要不要翻译
+    if (document.prerendering) await new Promise((r) => document.addEventListener('prerenderingchange', r, { once: true }));
     detected = await detectPageLanguage();
     // 默认不翻译、不发任何请求；本标签页按过快捷键（翻译模式）或开启了全局自动翻译才开始
+    // 黑名单里的站点（网银、邮箱等）在翻译模式下也不自动翻译，要用户在这一页上主动按快捷键
     if (await tabMode()) {
-      if (await loadConfig()) start();
+      if ((await loadConfig()) && !siteBlocked()) start();
       return;
     }
     reportActive();

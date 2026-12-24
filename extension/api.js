@@ -14,7 +14,7 @@ export async function ensureContent(tabId) {
   } catch { /* 未注入 */ }
   try {
     await chrome.scripting.insertCSS({ target: { tabId }, files: ['content.css'] });
-    await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] });
+    await chrome.scripting.executeScript({ target: { tabId }, files: ['keys.js', 'sites.js', 'content.js'] });
     return await chrome.tabs.sendMessage(tabId, { type: 'status' });
   } catch {
     return null;
